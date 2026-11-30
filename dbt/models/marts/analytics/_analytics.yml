@@ -60,6 +60,26 @@ models:
       - name: mal_id
         data_tests: [unique, not_null]
 
+  - name: mart_season_thermometer
+    description: >
+      Termômetro da temporada: série semanal de nota e membros dos animes da temporada corrente
+      (a da extração mais recente) e dos que ainda estão no ar. Grão anime × dia de extração.
+    data_tests:
+      - unique_combination: {arguments: {columns: [mal_id, snapshot_date]}}
+    columns:
+      - name: mal_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_anime'), field: mal_id}
+      - name: snapshot_number
+        data_tests:
+          - value_between: {arguments: {min_value: 1}}
+      - name: score_change_total
+        description: Variação da nota desde a primeira extração com nota.
+        data_tests:
+          - value_between: {arguments: {min_value: -10, max_value: 10}}
+
   - name: mart_drop_rate_by_genre
     description: Taxa de abandono por gênero a partir do comportamento real dos usuários (Kaggle).
     columns:
@@ -140,6 +160,7 @@ exposures:
       - ref('mart_manga_adaptation_gap')
       - ref('dim_manga')
       - ref('fct_my_list')
+      - ref('mart_season_thermometer')
     owner:
       name: Gabriel Silva Grande
 
@@ -159,6 +180,7 @@ exposures:
       - ref('mart_hidden_gems')
       - ref('mart_franchise_summary')
       - ref('mart_anime_trending')
+      - ref('mart_season_thermometer')
       - ref('mart_drop_rate_by_genre')
       - ref('mart_my_profile_vs_mal')
       - ref('fct_my_list')
@@ -177,3 +199,32 @@ exposures:
       - ref('stg_jikan__recommendations')
     owner:
       name: Gabriel Silva Grande
+
+unit_tests:
+  - name: thermometer_scopes_current_season_and_airing
+    description: >
+      A temporada corrente vem do dia da extração mais recente (29/nov → outono de 2026). Entram os
+      animes dessa temporada e os que estão no ar (o 2, de uma temporada anterior); o 3, já encerrado,
+      fica de fora. A variação total parte da primeira extração com nota (o 2 só ganhou nota na 2ª).
+    model: mart_season_thermometer
+    given:
+      - input: ref('fct_anime_metrics_snapshot')
+        rows:
+          - {mal_id: 1, snapshot_date: 2026-11-15, mean_score: 8.0, num_list_users: 1000}
+          - {mal_id: 1, snapshot_date: 2026-11-22, mean_score: 8.2, num_list_users: 1100}
+          - {mal_id: 1, snapshot_date: 2026-11-29, mean_score: 8.1, num_list_users: 1300}
+          - {mal_id: 2, snapshot_date: 2026-11-22, mean_score: null, num_list_users: 500}
+          - {mal_id: 2, snapshot_date: 2026-11-29, mean_score: 7.5, num_list_users: 600}
+          - {mal_id: 3, snapshot_date: 2026-11-29, mean_score: 7.0, num_list_users: 9000}
+      - input: ref('dim_anime')
+        rows:
+          - {mal_id: 1, airing_status: currently_airing, season_year: 2026, season_name: fall}
+          - {mal_id: 2, airing_status: currently_airing, season_year: 2026, season_name: summer}
+          - {mal_id: 3, airing_status: finished_airing, season_year: 2024, season_name: spring}
+    expect:
+      rows:
+        - {mal_id: 1, snapshot_number: 1, is_current_season: true, is_latest: false, score_change: null, score_change_total: 0.0, members_gained_total: 0}
+        - {mal_id: 1, snapshot_number: 2, is_current_season: true, is_latest: false, score_change: 0.2, score_change_total: 0.2, members_gained_total: 100}
+        - {mal_id: 1, snapshot_number: 3, is_current_season: true, is_latest: true, score_change: -0.1, score_change_total: 0.1, members_gained_total: 300}
+        - {mal_id: 2, snapshot_number: 1, is_current_season: false, is_latest: false, score_change: null, score_change_total: null, members_gained_total: 0}
+        - {mal_id: 2, snapshot_number: 2, is_current_season: false, is_latest: true, score_change: null, score_change_total: 0.0, members_gained_total: 100}

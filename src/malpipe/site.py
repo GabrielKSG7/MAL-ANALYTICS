@@ -16,6 +16,14 @@ from pathlib import Path
 
 import duckdb
 
+# Termômetro: os títulos mais populares da temporada corrente (ou ainda no ar) com 2+ coletas com nota.
+THERMOMETER_TOP_SQL = """
+    SELECT mal_id FROM analytics.mart_season_thermometer
+    WHERE is_latest AND num_snapshots >= 2 AND mean_score IS NOT NULL AND score_change_total IS NOT NULL
+    ORDER BY members DESC
+    LIMIT {top}
+"""
+
 # A base de episódios do Kitsu tem pouca cobertura a partir de 2020 (ver README, achado 10).
 EPISODES_LAST_RELIABLE_YEAR = 2019
 SCORES_FIRST_YEAR = 1995  # antes disso há poucos títulos por ano
@@ -28,6 +36,7 @@ TOP_VOICE_ACTORS = 10
 TOP_UNADAPTED = 8
 TOP_RECOMMENDATIONS = 20
 RECSYS_MIN_MEMBERS = 5000  # mesmo corte do recomendador de conteúdo (catálogo de candidatos)
+TOP_THERMOMETER = 8  # títulos mais populares da temporada no termômetro
 
 DATASETS: dict[str, str] = {
     "panorama": """
@@ -107,6 +116,27 @@ DATASETS: dict[str, str] = {
         FROM analytics.mart_episode_trends
         WHERE aired_year BETWEEN 1975 AND {EPISODES_LAST_RELIABLE_YEAR}
         ORDER BY ano
+    """,
+    "termometro": f"""
+        SELECT t.title AS titulo,
+               CASE WHEN t.is_current_season THEN 'estreia' ELSE 'continua no ar' END AS situacao,
+               round(t.mean_score - t.score_change_total, 2) AS nota_inicial,
+               t.mean_score AS nota_atual,
+               t.score_change_total AS variacao,
+               t.members AS membros,
+               t.members_gained_total AS membros_ganhos,
+               t.num_snapshots AS coletas
+        FROM analytics.mart_season_thermometer t
+        JOIN ({THERMOMETER_TOP_SQL.format(top=TOP_THERMOMETER)}) top USING (mal_id)
+        WHERE t.is_latest
+        ORDER BY membros DESC
+    """,
+    "termometro_serie": f"""
+        SELECT t.title AS titulo, cast(t.snapshot_date AS VARCHAR) AS data, t.mean_score AS nota, t.members AS membros
+        FROM analytics.mart_season_thermometer t
+        JOIN ({THERMOMETER_TOP_SQL.format(top=TOP_THERMOMETER)}) top USING (mal_id)
+        WHERE t.mean_score IS NOT NULL
+        ORDER BY titulo, data
     """,
     "sem_anime": f"""
         SELECT g.popularity_rank_unadapted AS posicao,

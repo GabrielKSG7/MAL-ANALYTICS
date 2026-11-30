@@ -202,7 +202,7 @@ flowchart LR
   stg --> int["Intermediate · 5"]
   int --> core["Core · 16"]
   stg --> core
-  core --> an["Analytics · 16"]
+  core --> an["Analytics · 17"]
   core --> rec{{"Recomendador (Python)"}}
   an --> dash{{"Dashboard Streamlit"}}
   an --> site{{"Painel público (GitHub Pages)"}}
@@ -220,7 +220,7 @@ flowchart LR
 - Cliente **GraphQL** com paginação aninhada (personagens e staff), diretivas `@include` para não rebuscar o que já veio e erro de GraphQL (HTTP 200) tratado como falha; **circuit breaker** de rede e `check-sources` para diagnóstico.
 - Kaggle carregado com o `read_csv` paralelo do DuckDB (sem passar pelo pandas), com amostragem determinística de usuários para desenvolvimento.
 
-**Modelagem (`dbt/`)** — 63 modelos + 1 snapshot, 121 testes de dados, 3 unit tests
+**Modelagem (`dbt/`)** — 64 modelos + 1 snapshot, 124 testes de dados, 4 unit tests
 - **Staging** parseia o JSON (`->>`, `from_json`, `unnest`), trata contadores que chegam como string, datas parciais do MAL (`"2015-04"`) e aplica "última extração vence".
 - **Franquias por grafo**: componentes conexos das relações sequel/prequel/side story via **CTE recursiva**.
 - **Nota bayesiana** (fórmula IMDb) e **índice de polarização** a partir da distribuição de votos ([ADR 003](docs/adr/003-metricas-de-qualidade.md)).
@@ -235,7 +235,7 @@ flowchart LR
 - Avaliação offline com holdout: precision/recall/NDCG@10, **cobertura de catálogo** e **novidade** — e concordância dos vizinhos com as recomendações votadas pela comunidade no Jikan.
 - Recomendações para a sua lista com explicação: *"porque você deu nota alta para X"*.
 
-**Dashboard (`dashboard/`)** — Streamlit com 10 abas
+**Dashboard (`dashboard/`)** — Streamlit com 11 abas
 - Painel executivo (KPIs + gráficos com texto explicando cada número) e aba **Explorar** com filtros
   globais (ano, formato, gêneros, audiência), busca e download do recorte em CSV.
 - Pôsteres e links do MAL nas tabelas, raio-X por estúdio, linha do tempo por franquia, temporada em
@@ -270,6 +270,7 @@ trabalho e `sql/consultas_dbeaver.sql` traz 38 consultas prontas ([guia](docs/db
 | Quais são as joias escondidas (nota alta, pouca gente viu)? | `analytics.mart_hidden_gems` |
 | Franquias melhoram ou pioram ao longo das temporadas? | `analytics.mart_franchise_summary` |
 | O que está subindo esta semana? | `analytics.mart_anime_trending` |
+| Como a nota dos animes no ar evolui semana a semana? | `analytics.mart_season_thermometer` |
 | Que gêneros as pessoas mais abandonam? | `analytics.mart_drop_rate_by_genre` |
 | Onde o meu gosto diverge da comunidade? | `analytics.mart_my_profile_vs_mal` |
 | Quais dubladores mais trabalham juntos? | `analytics.mart_seiyuu_network` |
@@ -346,7 +347,7 @@ make demo | ingest | ecosystem | sources | build | publish | site | site-preview
 │   ├── models/marts/core/  #   dims, bridges, fatos (incremental), contracts
 │   ├── models/marts/analytics/  # marts por pergunta + exposures
 │   ├── snapshots/  tests/  macros/  analyses/
-├── dashboard/              # Streamlit: app.py (10 abas) + lib.py (filtros, formatação, estilo)
+├── dashboard/              # Streamlit: app.py (11 abas) + lib.py (filtros, formatação, estilo)
 ├── site/                   # painel público (GitHub Pages): index.html, assets/, data/*.json agregados
 ├── sql/                    # 38 consultas prontas para o DBeaver (validadas no CI)
 ├── tests/                  # pytest
@@ -382,12 +383,15 @@ futuras, sem mexer no que já foi publicado. Mudanças estão no [CHANGELOG](CHA
 - Coleta semanal enxuta (`malpipe weekly` + Agendador do Windows), que acumula a série de notas para
   o termômetro da temporada.
 
+**Depois da v1** (ver o [CHANGELOG](CHANGELOG.md))
+- ✅ Termômetro da temporada: evolução semanal das notas dos animes no ar (`mart_season_thermometer`,
+  aba no dashboard e seção no painel público).
+
 **Fora da v1** (evolução futura, nesta ordem)
-1. Termômetro da temporada: evolução semanal das notas dos animes no ar (a coleta já está rodando).
-2. Polarização pela distribuição de notas da AniList (substitui o Jikan, inacessível na rede do autor).
-3. Recomendador colaborativo avaliado com o Kaggle (109M interações).
-4. Orquestração com Dagster.
-5. "Pergunte ao banco": perguntas em português viram SQL sobre as marts, com um LLM.
+1. Polarização pela distribuição de notas da AniList (substitui o Jikan, inacessível na rede do autor).
+2. Recomendador colaborativo avaliado com o Kaggle (109M interações).
+3. Orquestração com Dagster.
+4. "Pergunte ao banco": perguntas em português viram SQL sobre as marts, com um LLM.
 
 ## Como foi construído
 

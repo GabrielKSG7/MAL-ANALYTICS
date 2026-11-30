@@ -1103,6 +1103,37 @@ Testes: `not_null(season_year)`, `unique(season_year)`
 | `total_votes` | HUGEINT |  |
 | `diff_vs_overall_avg` | DOUBLE |  |
 
+### `analytics.mart_season_thermometer` · table
+
+Termômetro da temporada: série semanal de nota e membros dos animes da temporada corrente (a da extração mais recente) e dos que ainda estão no ar. Grão anime × dia de extração.
+
+Testes: `not_null(mal_id)`, `relationships(mal_id)`, `unique_combination`, `value_between(score_change_total)`, `value_between(snapshot_number)`
+
+| coluna | tipo | descrição |
+|---|---|---|
+| `mal_id` | INTEGER |  |
+| `title` | VARCHAR |  |
+| `season_key` | VARCHAR |  |
+| `media_type` | VARCHAR |  |
+| `airing_status` | VARCHAR |  |
+| `main_studio_name` | VARCHAR |  |
+| `is_current_season` | BOOLEAN |  |
+| `snapshot_date` | DATE |  |
+| `snapshot_number` | BIGINT |  |
+| `num_snapshots` | BIGINT |  |
+| `is_latest` | BOOLEAN |  |
+| `prev_snapshot_date` | DATE |  |
+| `days_since_prev` | BIGINT |  |
+| `mean_score` | DOUBLE |  |
+| `score_change` | DOUBLE |  |
+| `score_change_total` | DOUBLE | Variação da nota desde a primeira extração com nota. |
+| `num_scoring_users` | BIGINT |  |
+| `members` | BIGINT |  |
+| `members_gained` | BIGINT |  |
+| `members_gained_total` | BIGINT |  |
+| `score_rank` | INTEGER |  |
+| `popularity_rank` | INTEGER |  |
+
 ### `analytics.mart_season_trends` · table
 
 Panorama por temporada — volume, nota, destaque, peso de sequências e de cada origem.
