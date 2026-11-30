@@ -65,7 +65,7 @@
  {
   "ano": 2020,
   "original": 0.338,
-  "manga": 0.242,
+  "manga": 0.243,
   "light_novel": 0.057,
   "sequencias": 0.285
  },
@@ -102,13 +102,13 @@
   "original": 0.233,
   "manga": 0.343,
   "light_novel": 0.103,
-  "sequencias": 0.28
+  "sequencias": 0.279
  },
  {
   "ano": 2026,
-  "original": 0.153,
-  "manga": 0.454,
-  "light_novel": 0.171,
-  "sequencias": 0.344
+  "original": 0.168,
+  "manga": 0.437,
+  "light_novel": 0.163,
+  "sequencias": 0.341
  }
 ]

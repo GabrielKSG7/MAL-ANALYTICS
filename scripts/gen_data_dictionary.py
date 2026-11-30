@@ -60,7 +60,7 @@ def main() -> None:
                     doc = (m["columns"].get(col["name"], {}) or {}).get("description", "").replace("\n", " ")
                     lines.append(f"| `{col['name']}` | {col['type']} | {doc} |")
                 lines.append("")
-    OUT.write_text("\n".join(lines), encoding="utf-8")
+    OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print(f"escrito {OUT} ({len(models)} modelos)")
 
 

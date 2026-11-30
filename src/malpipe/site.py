@@ -211,4 +211,4 @@ def build_site_data(duckdb_path: Path, out_dir: Path, username: str | None) -> d
 
 
 def _write(path: Path, payload) -> None:
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")

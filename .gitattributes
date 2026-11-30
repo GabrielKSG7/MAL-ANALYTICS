@@ -1,0 +1,8 @@
+# Normaliza quebras de linha: o repositório guarda LF; no Windows, arquivos gerados com CRLF
+# (ou editados com CRLF) deixam de aparecer como modificados no git status.
+* text=auto eol=lf
+
+# Binários
+*.png    binary
+*.woff2  binary
+*.duckdb binary
