@@ -16,7 +16,7 @@ flowchart LR
   stg --> int["Intermediate · 5"]
   int --> core["Core · 16"]
   stg --> core
-  core --> an["Analytics · 16"]
+  core --> an["Analytics · 17"]
   core --> rec{{"Recomendador (Python)"}}
   an --> dash{{"Dashboard Streamlit"}}
   an --> site{{"Painel público (GitHub Pages)"}}
@@ -83,6 +83,7 @@ flowchart LR
     mart_my_profile_vs_mal
     mart_polarizing_anime
     mart_score_inflation
+    mart_season_thermometer
     mart_season_trends
     mart_seiyuu_network
     mart_studio_performance
@@ -114,6 +115,7 @@ flowchart LR
   dim_anime --> mart_hidden_gems
   dim_anime --> mart_polarizing_anime
   dim_anime --> mart_score_inflation
+  dim_anime --> mart_season_thermometer
   dim_anime --> mart_season_trends
   dim_anime --> mart_seiyuu_network
   dim_anime --> mart_studio_performance
@@ -128,6 +130,7 @@ flowchart LR
   dim_person --> mart_seiyuu_network
   dim_person --> mart_voice_actor_ranking
   fct_anime_metrics_snapshot --> mart_anime_trending
+  fct_anime_metrics_snapshot --> mart_season_thermometer
   fct_episode --> mart_episode_trends
   fct_my_list --> exp_public_site
   fct_my_list --> exp_recommender
@@ -155,6 +158,8 @@ flowchart LR
   mart_polarizing_anime --> exp_streamlit_dashboard
   mart_score_inflation --> exp_public_site
   mart_score_inflation --> exp_streamlit_dashboard
+  mart_season_thermometer --> exp_public_site
+  mart_season_thermometer --> exp_streamlit_dashboard
   mart_season_trends --> exp_public_site
   mart_season_trends --> exp_streamlit_dashboard
   mart_studio_performance --> exp_public_site

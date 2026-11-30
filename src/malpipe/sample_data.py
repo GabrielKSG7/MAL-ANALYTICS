@@ -66,6 +66,7 @@ class Anime:
     tags: list[str]
     franchise: int
     order_in_franchise: int
+    airing: bool = False  # no ar na temporada corrente (alimenta o termômetro da temporada)
 
 
 def _word(rng: np.random.Generator) -> str:
@@ -138,11 +139,16 @@ def score_distribution(mean_target: float, polarization: float, total_votes: int
 
 
 def mal_payload(a: Anime, catalog_by_franchise: dict[int, list[Anime]], snapshot: int, rng) -> dict:
-    mean = float(np.clip(7.0 + 0.75 * a.quality + snapshot * rng.normal(0.01, 0.02), 4.5, 9.3))
-    members = int(2000 + 900_000 * a.popularity_w / 6 * (1 + 0.03 * snapshot))
+    drift = snapshot * rng.normal(0.01, 0.02)
+    growth = 0.03
+    if a.airing:  # título em exibição: a nota oscila e assenta, o público cresce rápido
+        drift, growth = 6 * drift - 0.04 * snapshot, 0.25
+    mean = float(np.clip(7.0 + 0.75 * a.quality + drift, 4.5, 9.3))
+    members = int(2000 + 900_000 * a.popularity_w / 6 * (1 + growth * snapshot))
     scoring = int(members * rng.uniform(0.45, 0.65))
     month = SEASON_MONTH[a.season]
-    start = datetime(a.year, month, int(rng.integers(1, 28)))
+    day = int(rng.integers(1, 28))
+    start = datetime(a.year, month, min(day, 5) if a.airing else day)
     end = start + timedelta(weeks=max(a.episodes, 1)) if a.media_type in ("tv", "ona") else start
     completed = int(members * 0.60)
     related = []
@@ -163,7 +169,7 @@ def mal_payload(a: Anime, catalog_by_franchise: dict[int, list[Anime]], snapshot
         "main_picture": {"medium": f"https://example.invalid/{a.mal_id}.jpg"},
         "alternative_titles": {"synonyms": [], "en": a.title.upper(), "ja": ""},
         "start_date": start.date().isoformat(),
-        "end_date": end.date().isoformat(),
+        "end_date": None if a.airing else end.date().isoformat(),
         "synopsis": f"[sintético] Uma história de {', '.join(a.tags)}.",
         "mean": round(mean, 2),
         "rank": None,  # recalculado abaixo
@@ -174,7 +180,7 @@ def mal_payload(a: Anime, catalog_by_franchise: dict[int, list[Anime]], snapshot
         "created_at": f"{a.year - 1}-12-01T00:00:00+00:00",
         "updated_at": "2026-10-01T00:00:00+00:00",
         "media_type": a.media_type,
-        "status": "finished_airing",
+        "status": "currently_airing" if a.airing else "finished_airing",
         "genres": [{"id": g, "name": dict(GENRES)[g]} for g in a.genres],
         "num_episodes": a.episodes,
         "start_season": {"year": a.year, "season": a.season},
@@ -201,6 +207,9 @@ def mal_payload(a: Anime, catalog_by_franchise: dict[int, list[Anime]], snapshot
 def generate(wh: Warehouse, run: RunContext, n_anime: int = 400, n_users: int = 1500, seed: int = 42) -> dict:
     rng = np.random.default_rng(seed)
     catalog = build_catalog(rng, n_anime)
+    # Os últimos títulos do catálogo viram a temporada corrente (outono de 2026), ainda no ar.
+    for a in catalog[-max(2, n_anime // 40) :]:
+        a.year, a.season, a.airing = 2026, "fall", True
     by_franchise: dict[int, list[Anime]] = {}
     for a in catalog:
         by_franchise.setdefault(a.franchise, []).append(a)

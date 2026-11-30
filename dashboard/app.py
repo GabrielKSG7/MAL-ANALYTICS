@@ -86,6 +86,7 @@ tabs = st.tabs(
         "👤 Meu perfil",
         "🎬 Estúdios",
         "📈 Tendências",
+        "🌡️ Termômetro",
         "🧬 Franquias",
         "💎 Descobrir",
         "🎯 Recomendações",
@@ -490,8 +491,81 @@ with tabs[3]:
             row_height=64,
         )
 
-# =============================================================================== 5. franquias
+# =============================================================================== 5. termômetro da temporada
 with tabs[4]:
+    thermo = q(
+        """SELECT t.*, a.picture_url, a.mal_url
+           FROM analytics.mart_season_thermometer t JOIN core.dim_anime a USING (mal_id)"""
+    )
+    dates = sorted(thermo.snapshot_date.unique()) if not thermo.empty else []
+    if len(dates) < 2:
+        empty_state(
+            "O termômetro precisa de pelo menos duas coletas semanais dos animes no ar "
+            "(`malpipe weekly` + build). A série cresce a cada semana."
+        )
+    else:
+        cur = thermo[thermo.is_current_season].season_key.dropna()
+        label = cur.iloc[0] if not cur.empty else None
+        season_txt = f"{label.split('-')[2].capitalize()} {label.split('-')[0]}" if label else "temporada corrente"
+        st.caption(
+            f"Animes de **{season_txt}** e os que seguem no ar, acompanhados a cada coleta semanal. "
+            "Títulos novos são votados primeiro pelos fãs mais engajados: aqui dá para ver a nota assentar."
+        )
+        latest = thermo[thermo.is_latest]
+        tracked = latest[latest.num_snapshots >= 2]
+        kpi_row(
+            [
+                ("Títulos acompanhados", fmt_int(len(latest)), None, "Da temporada corrente + ainda no ar"),
+                ("Coletas na série", fmt_int(len(dates)),
+                 None, f"De {pd.to_datetime(dates[0]):%d/%m} a {pd.to_datetime(dates[-1]):%d/%m/%Y}"),
+                ("Nota média hoje", fmt_dec(latest.mean_score.mean()), None, None),
+                ("Variação média da nota", fmt_dec(tracked.score_change_total.mean(), 3), None,
+                 "Média, entre os títulos com 2+ coletas, da variação desde a primeira coleta com nota"),
+            ]
+        )  # fmt: skip
+
+        top = latest.sort_values("members", ascending=False).title.tolist()
+        pick = st.multiselect("Compare títulos", top, default=top[:5], max_selections=8,
+                              placeholder="Escolha títulos")  # fmt: skip
+        if pick:
+            series = thermo[thermo.title.isin(pick)].sort_values("snapshot_date")
+            left, right = st.columns(2)
+            with left:
+                fig = px.line(series, x="snapshot_date", y="mean_score", color="title", markers=True,
+                              title="Nota no MAL a cada coleta", labels={"snapshot_date": ""})  # fmt: skip
+                fig.update_traces(line_width=2, marker_size=7, hovertemplate="%{x|%d/%m}: %{y:.2f}<extra></extra>")
+                fig.update_yaxes(title=None)
+                show(style(fig))
+            with right:
+                fig = px.line(series, x="snapshot_date", y="members", color="title", markers=True,
+                              title="Membros a cada coleta", labels={"snapshot_date": ""})  # fmt: skip
+                fig.update_traces(line_width=2, marker_size=7, hovertemplate="%{x|%d/%m}: %{y:,.0f}<extra></extra>")
+                fig.update_yaxes(title=None)
+                show(style(fig))
+
+        movers = tracked.dropna(subset=["score_change_total"])
+        cfg = poster_columns(
+            {
+                "mean_score": st.column_config.NumberColumn("Nota hoje", format="%.2f"),
+                "score_change_total": st.column_config.NumberColumn("Variação desde a 1ª coleta", format="%+.2f"),
+                "members": st.column_config.NumberColumn("Membros", format="localized"),
+                "members_gained_total": st.column_config.NumberColumn("Membros ganhos", format="localized"),
+            }
+        )
+        cols = ["picture_url", "title", "mean_score", "score_change_total", "members", "members_gained_total",
+                "mal_url"]  # fmt: skip
+        left, right = st.columns(2)
+        with left:
+            st.subheader("📈 Nota subindo")
+            st.dataframe(movers.sort_values("score_change_total", ascending=False).head(10)[cols],
+                         column_config=cfg, hide_index=True, width="stretch", row_height=64)  # fmt: skip
+        with right:
+            st.subheader("📉 Nota caindo")
+            st.dataframe(movers.sort_values("score_change_total").head(10)[cols],
+                         column_config=cfg, hide_index=True, width="stretch", row_height=64)  # fmt: skip
+
+# =============================================================================== 6. franquias
+with tabs[5]:
     fr = q("SELECT * FROM analytics.mart_franchise_summary")
     if fr.empty:
         empty_state("Sem franquias ainda.")
@@ -565,8 +639,8 @@ with tabs[4]:
         st.dataframe(ent, column_config=poster_columns({"start_date": st.column_config.DateColumn("Estreia")}),
                      hide_index=True, width="stretch", row_height=56)  # fmt: skip
 
-# =============================================================================== 6. descobrir
-with tabs[5]:
+# =============================================================================== 7. descobrir
+with tabs[6]:
     st.subheader("💎 Joias escondidas")
     st.caption("Nota no topo entre títulos com 1.000+ votos, mas com poucos membros. Boas descobertas.")
     gems = q("SELECT g.*, a.picture_url FROM analytics.mart_hidden_gems g JOIN core.dim_anime a USING (mal_id)")
@@ -617,8 +691,8 @@ with tabs[5]:
         fig.update_xaxes(tickformat=".0%")
         show(style(fig, 520, legend=False).update_layout(xaxis_title=None, yaxis_title=None))
 
-# =============================================================================== 7. recomendações
-with tabs[6]:
+# =============================================================================== 8. recomendações
+with tabs[7]:
     recs = q(
         """SELECT r.*, a.picture_url, a.mal_url, a.mean_score, a.genres_label, a.season_year
            FROM ml.recommendations_for_user r LEFT JOIN core.dim_anime a USING (mal_id)
@@ -687,10 +761,10 @@ with tabs[6]:
         fig.update_xaxes(tickformat=".0%")
         show(style(fig, 380, legend=False))
 
-# =============================================================================== 8. ecossistema
+# =============================================================================== 9. ecossistema
 ECO_HINT = "Rode `malpipe ecosystem` (mangá do MAL + AniList + Kitsu) e depois o build."
 
-with tabs[7]:
+with tabs[8]:
     st.caption(
         "Pessoas, personagens, episódios e mangás — AniList (elenco e staff), Kitsu (episódios) e MAL (mangá). "
         "Não usa os filtros da barra lateral."
@@ -886,8 +960,8 @@ with tabs[7]:
                         hide_index=True, width="stretch", height=460,
                     )  # fmt: skip
 
-# =============================================================================== 9. explorar
-with tabs[8]:
+# =============================================================================== 10. explorar
+with tabs[9]:
     st.caption(f"Recorte da barra lateral: {flt.describe()}")
     c1, c2, c3 = st.columns([2, 1, 1])
     search = c1.text_input("Buscar título (japonês ou inglês)", placeholder="ex.: frieren, gundam, ghibli…")
@@ -919,8 +993,8 @@ with tabs[8]:
         st.download_button("⬇️ Baixar CSV do recorte", data.drop(columns=["picture_url"]).to_csv(index=False).encode(),
                            "mal_recorte.csv", "text/csv")  # fmt: skip
 
-# =============================================================================== 10. pipeline
-with tabs[9]:
+# =============================================================================== 11. pipeline
+with tabs[10]:
     st.caption("Saúde da ingestão e cobertura de cada fonte — o lado de engenharia do projeto.")
     cov = q(
         """SELECT

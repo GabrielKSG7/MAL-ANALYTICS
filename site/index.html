@@ -218,6 +218,34 @@
     </div>
   </section>
 
+  <section class="mx-sec" id="termometro">
+    <div class="mx-sec-head">
+      <p class="mx-step">Termômetro da temporada</p>
+      <h2>A nota de um anime novo ainda está se acomodando</h2>
+      <p class="mx-find">Uma coleta semanal acompanha os animes que estão no ar. Entre os mais populares, quem mais subiu desde a primeira coleta foi <b data-draw="val" data-fmt="text" data-source="termometro_extremos" data-field="titulo" data-where="lado=subiu">—</b> (<b data-draw="val" data-fmt="sd2" data-source="termometro_extremos" data-field="variacao" data-where="lado=subiu">—</b>), e quem mais caiu foi <b data-draw="val" data-fmt="text" data-source="termometro_extremos" data-field="titulo" data-where="lado=caiu">—</b> (<b data-draw="val" data-fmt="sd2" data-source="termometro_extremos" data-field="variacao" data-where="lado=caiu">—</b>).</p>
+    </div>
+    <div class="mx-card">
+      <h3>Nota no MyAnimeList a cada coleta</h3>
+      <p class="mx-note">Os títulos mais populares da temporada e os que continuam no ar, com pelo menos duas coletas.</p>
+      <div class="mx-chart dash-skeleton" id="grafico-termometro" data-draw="ch-termometro" data-source="termometro termometro_serie"></div>
+      <div class="mx-tbl-wrap">
+        <table class="mx-tbl" id="tabela-termometro" data-source="termometro" data-row-key="titulo">
+          <thead>
+            <tr>
+              <th></th>
+              <th data-field="titulo">Título</th>
+              <th data-field="nota_inicial" class="n hide-narrow">1ª coleta</th>
+              <th data-field="nota_atual" class="n">Nota hoje</th>
+              <th data-field="variacao" class="n">Variação</th>
+              <th data-field="membros_ganhos" class="n hide-narrow">Membros ganhos</th>
+            </tr>
+          </thead>
+          <tbody data-draw="tbl-termometro"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section class="mx-sec" id="origem">
     <div class="mx-sec-head">
       <p class="mx-step">Catálogo</p>
@@ -362,6 +390,8 @@
       <dd>Python para a coleta, respeitando o limite de requisições de cada API; DuckDB como data warehouse; dbt para modelar e testar os dados em camadas. Código aberto em <a href="https://github.com/GabrielKSG7/MAL-ANALYTICS" target="_blank" rel="noopener">github.com/GabrielKSG7/MAL-ANALYTICS</a>.</dd>
       <dt>Nota mediana</dt>
       <dd>O valor do meio quando os títulos são ordenados pela nota. Diferente da média, não é puxada por poucos sucessos ou fracassos.</dd>
+      <dt>Termômetro</dt>
+      <dd>Toda semana o pipeline volta a buscar os animes da temporada e os que ainda estão no ar, e guarda a nota e o número de membros de cada coleta. A variação compara a coleta mais recente com a primeira em que o título já tinha nota.</dd>
       <dt>Adaptações</dt>
       <dd>Comparação entre a nota do anime e a da obra que ele adapta, só para animes com uma única obra de origem. "Praticamente empatado" significa diferença de até 0,25 ponto.</dd>
       <dt>Recomendador</dt>
@@ -549,6 +579,109 @@ dash.draw('ch-notas', (el) => {
       ], p.px, p.py);
     })
     .on('pointerleave', () => { tip.hide(); rule.style('opacity', 0); dot.style('opacity', 0); });
+});
+</script>
+
+<script>
+// Termômetro da temporada: nota a cada coleta semanal dos títulos mais populares no ar.
+dash.calc('termometro_extremos', {
+  inputs: ['termometro'],
+  title: 'Quem mais subiu e mais caiu',
+  description: 'Entre os títulos do termômetro, a maior alta e a maior queda de nota desde a primeira coleta.',
+  fn: (termometro) => {
+    if (!termometro.length) return [];
+    const s = [...termometro].sort((a, b) => +b.variacao - +a.variacao);
+    return [{ lado: 'subiu', ...s[0] }, { lado: 'caiu', ...s[s.length - 1] }];
+  },
+});
+
+const thermoColor = (titles) => new Map(titles.map((t, i) => [t, dash.colors[i % dash.colors.length]]));
+
+dash.draw('ch-termometro', (el) => {
+  const got = mx.prep(el, ['termometro', 'termometro_serie']);
+  if (!got) return;
+  const [top, serie] = got;
+  if (!top.length) {
+    const f = document.createElement('div');
+    f.className = 'mx-fail';
+    f.textContent = 'Ainda não há duas coletas dos animes no ar';
+    el.append(f);
+    return;
+  }
+  const color = thermoColor(top.map((r) => r.titulo));
+  const parse = d3.utcParse('%Y-%m-%d');
+  const lines = d3.groups(serie.map((r) => ({ titulo: r.titulo, data: parse(r.data), nota: +r.nota })), (r) => r.titulo)
+    .map(([titulo, pts]) => ({ titulo, pts: pts.sort((a, b) => a.data - b.data) }));
+  const all = lines.flatMap((l) => l.pts);
+  const dates = [...new Set(all.map((p) => +p.data))].sort((a, b) => a - b).map((t) => new Date(t));
+  const W = Math.max(320, el.clientWidth), H = 300;
+  const svg = mx.svgIn(el, W, H);
+  const y = d3.scaleLinear(d3.extent(all, (p) => p.nota), [H - 28, 12]).nice();
+  const yTicks = y.ticks(5);
+  const left = mx.textWidth(svg, yTicks.map((t) => mx.fmt.d1(t))) + 10;
+  const right = 16;
+  const x = d3.scaleUtc(d3.extent(dates), [left + 8, W - right]);
+  const dayFmt = d3.utcFormat('%d/%m');
+  svg.append('g').selectAll('line').data(yTicks).join('line')
+    .attr('x1', left).attr('x2', W - right).attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).attr('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(yTicks).join('text')
+    .attr('x', left - 8).attr('y', (t) => y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text((t) => mx.fmt.d1(t));
+  const step = Math.max(1, Math.ceil(dates.length / Math.max(2, Math.floor((W - left) / 70))));
+  svg.append('g').selectAll('text').data(dates.filter((_, i) => i % step === 0)).join('text')
+    .attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => dayFmt(d));
+  for (const l of lines) {
+    const c = color.get(l.titulo);
+    svg.append('path').datum(l.pts).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2)
+      .attr('stroke-linecap', 'round').attr('stroke-linejoin', 'round')
+      .attr('d', d3.line().x((p) => x(p.data)).y((p) => y(p.nota)));
+    svg.append('g').selectAll('circle').data(l.pts).join('circle')
+      .attr('cx', (p) => x(p.data)).attr('cy', (p) => y(p.nota)).attr('r', 3).attr('fill', c);
+  }
+  const tip = mx.tooltip(el);
+  const rule = svg.append('line').attr('stroke', 'var(--cds-chart-reference)').attr('y1', 12).attr('y2', H - 28).style('opacity', 0);
+  svg.append('rect').attr('x', left).attr('y', 0).attr('width', W - left - right).attr('height', H).attr('fill', 'transparent')
+    .on('pointermove', (e) => {
+      const p = mx.pointer(e, svg.node(), el);
+      const t = x.invert(p.vx);
+      const d = dates.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
+      rule.attr('x1', x(d)).attr('x2', x(d)).style('opacity', 1);
+      const rows = lines.map((l) => ({ l, pt: l.pts.find((q) => +q.data === +d) })).filter((r) => r.pt)
+        .sort((a, b) => b.pt.nota - a.pt.nota);
+      tip.show(`Coleta de ${dayFmt(d)}`, rows.map(({ l, pt }) => ({
+        color: color.get(l.titulo), name: l.titulo.length > 28 ? `${l.titulo.slice(0, 27)}…` : l.titulo, value: mx.fmt.d2(pt.nota),
+      })), p.px, p.py);
+    })
+    .on('pointerleave', () => { tip.hide(); rule.style('opacity', 0); });
+});
+
+dash.draw('tbl-termometro', (tbody) => {
+  const d = dash.data('termometro');
+  tbody.replaceChildren();
+  if (d.status !== 'ok') return;
+  const color = thermoColor(d.data.map((r) => r.titulo));
+  for (const r of d.data) {
+    const tr = document.createElement('tr');
+    tr.dataset.key = r.titulo;
+    const sw = document.createElement('td');
+    const i = document.createElement('i');
+    i.style.cssText = `display:inline-block;width:10px;height:10px;border-radius:2px;background:${color.get(r.titulo)}`;
+    sw.append(i);
+    tr.append(sw);
+    const cells = [
+      [r.titulo, 'obra'],
+      [mx.fmt.d2(+r.nota_inicial), 'n hide-narrow'],
+      [mx.fmt.d2(+r.nota_atual), 'n'],
+      [mx.fmt.sd2(+r.variacao), 'n'],
+      [mx.fmt.int(+r.membros_ganhos), 'n hide-narrow'],
+    ];
+    for (const [text, cls] of cells) {
+      const td = document.createElement('td');
+      td.className = cls;
+      td.textContent = text;
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
 });
 </script>
 

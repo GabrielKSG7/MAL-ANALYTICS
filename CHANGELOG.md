@@ -3,6 +3,16 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem
 [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Termômetro da temporada
+- `mart_season_thermometer`: série semanal de nota e membros dos animes da temporada corrente e dos que
+  seguem no ar, com variação desde a coleta anterior e desde a primeira coleta com nota; testes de dados
+  e um unit test do escopo da temporada.
+- Dashboard: aba "Termômetro" (KPIs, nota e membros a cada coleta, quem mais subiu e mais caiu).
+- Painel público: seção "Termômetro da temporada" (`termometro` e `termometro_serie` em `site/data`).
+- Dados sintéticos: alguns títulos passam a estar no ar no outono de 2026, para o CI exercitar o termômetro.
+
 ## [1.0.0] — 2026-11-18
 
 Primeira versão fechada. O escopo está no README (seção "Escopo da v1").
