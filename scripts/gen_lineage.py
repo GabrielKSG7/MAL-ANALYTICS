@@ -102,6 +102,7 @@ def main() -> None:
         "## Modelo a modelo\n\nStaging agrupado por fonte; da camada intermediate em diante, cada nó é um modelo.\n\n"
         "```mermaid\n" + "\n".join(lines) + "\n```\n",
         encoding="utf-8",
+        newline="\n",
     )
     print(f"escrito {OUT} ({len(models)} modelos, {len(edges)} ligações)")
 
