@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/GabrielKSG7/MAL-ANALYTICS/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielKSG7/MAL-ANALYTICS/actions/workflows/ci.yml)
 [![Painel público](https://img.shields.io/badge/painel-p%C3%BAblico-2a78d6)](https://gabrielksg7.github.io/MAL-ANALYTICS/)
+[![API pública](https://img.shields.io/badge/API-Supabase-3ecf8e)](docs/supabase.md)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![dbt](https://img.shields.io/badge/dbt-1.8%2B-orange)
 ![DuckDB](https://img.shields.io/badge/DuckDB-warehouse-yellow)
@@ -291,6 +292,21 @@ trabalho e `sql/consultas_dbeaver.sql` traz 38 consultas prontas ([guia](docs/db
 <td colspan="2"><img src="docs/img/recommendations.png" alt="Recomendações"></td>
 </tr></table>
 
+## API pública (Supabase)
+
+As marts **agregadas** (estúdio, temporada, gênero, ano, top-N) também ficam numa API REST só de leitura,
+servida pelo **Supabase** (Postgres 17 gerenciado, região São Paulo). O DuckDB continua sendo o motor:
+`scripts/publish_to_supabase.py` copia o schema `analytics` para o Postgres, e o **Row Level Security**
+deixa abertas só as tabelas agregadas, respeitando os termos das fontes.
+
+```bash
+curl "https://mcrhinbqeiasbfvkokpv.supabase.co/rest/v1/mart_studio_performance?select=studio_name,vote_weighted_score&order=quality_rank.asc&limit=5" \
+  -H "apikey: sb_publishable_Yli88BOJGvuSVDYtdW6Qyg_mpGHDVVu" \
+  -H "Accept-Profile: marts"
+```
+
+Tabelas, exemplos de filtro e manutenção: [docs/supabase.md](docs/supabase.md) · decisão: [ADR 007](docs/adr/007-supabase-camada-de-servico.md)
+
 ## Como rodar
 
 ### 1. Demonstração em 1 minuto (sem credenciais)
@@ -360,9 +376,10 @@ make demo | ingest | ecosystem | sources | build | publish | site | site-preview
 - [Arquitetura e modelo dimensional](docs/architecture.md)
 - [Fontes, limites e termos de uso](docs/data-sources.md)
 - [Runbook (operação, agendamento, diagnóstico)](docs/runbook.md)
+- [API pública no Supabase](docs/supabase.md) — consultas REST nas marts agregadas
 - [Consultando no DBeaver](docs/dbeaver.md) — cópia de consulta + 38 consultas prontas
 - [Dicionário de dados](docs/data-dictionary.md) — gerado do dbt
-- Decisões: [001 DuckDB](docs/adr/001-duckdb-como-warehouse.md) · [002 Bronze append-only](docs/adr/002-bronze-append-only-json.md) · [003 Métricas de qualidade](docs/adr/003-metricas-de-qualidade.md) · [004 Recomendador](docs/adr/004-recomendador.md) · [005 Ecossistema multifonte](docs/adr/005-ecossistema-multifonte.md) · [006 Painel público estático](docs/adr/006-painel-publico-estatico.md)
+- Decisões: [001 DuckDB](docs/adr/001-duckdb-como-warehouse.md) · [002 Bronze append-only](docs/adr/002-bronze-append-only-json.md) · [003 Métricas de qualidade](docs/adr/003-metricas-de-qualidade.md) · [004 Recomendador](docs/adr/004-recomendador.md) · [005 Ecossistema multifonte](docs/adr/005-ecossistema-multifonte.md) · [006 Painel público estático](docs/adr/006-painel-publico-estatico.md) · [007 Supabase como camada de serviço](docs/adr/007-supabase-camada-de-servico.md)
 - Lineage interativo: `make dbt-docs`
 
 ## Escopo da v1
@@ -404,7 +421,8 @@ foi revisando os números que apareceu, por exemplo, a falha na ligação mangá
 ## Uso dos dados
 
 Projeto pessoal e não comercial. Nenhum dado bruto das APIs é versionado aqui — só os números
-agregados do painel público (`site/data/`), os mesmos citados neste README. MyAnimeList é marca de seus
+agregados do painel público (`site/data/`), os mesmos citados neste README, e as marts agregadas da
+API no Supabase. MyAnimeList é marca de seus
 respectivos donos; este projeto não é afiliado ao MAL, ao Jikan, à AniList nem ao Kitsu. O anime-offline-database é
 distribuído sob ODbL/DbCL pelo manami-project. Código sob licença MIT.
 

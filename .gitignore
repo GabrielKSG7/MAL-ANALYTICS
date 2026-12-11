@@ -10,6 +10,8 @@ exports/
 
 # segredos
 .env
+*password*
+*senha*
 
 # python
 __pycache__/
