@@ -2,7 +2,7 @@
  {
   "estudio": "Bones",
   "adaptacoes": 38,
-  "diferenca_media": -0.13
+  "diferenca_media": -0.131
  },
  {
   "estudio": "Production I.G",
@@ -32,17 +32,17 @@
  {
   "estudio": "TMS Entertainment",
   "adaptacoes": 72,
-  "diferenca_media": -0.23
+  "diferenca_media": -0.229
  },
  {
   "estudio": "Sunrise",
   "adaptacoes": 46,
-  "diferenca_media": -0.249
+  "diferenca_media": -0.25
  },
  {
   "estudio": "Madhouse",
   "adaptacoes": 112,
-  "diferenca_media": -0.277
+  "diferenca_media": -0.278
  },
  {
   "estudio": "A-1 Pictures",
@@ -62,7 +62,7 @@
  {
   "estudio": "SILVER LINK.",
   "adaptacoes": 67,
-  "diferenca_media": -0.397
+  "diferenca_media": -0.398
  },
  {
   "estudio": "Toei Animation",
@@ -72,7 +72,7 @@
  {
   "estudio": "J.C.Staff",
   "adaptacoes": 140,
-  "diferenca_media": -0.408
+  "diferenca_media": -0.407
  },
  {
   "estudio": "Xebec",
@@ -97,6 +97,6 @@
  {
   "estudio": "Shin-Ei Animation",
   "adaptacoes": 68,
-  "diferenca_media": -0.59
+  "diferenca_media": -0.588
  }
 ]

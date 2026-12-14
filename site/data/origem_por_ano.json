@@ -32,7 +32,7 @@
   "original": 0.413,
   "manga": 0.242,
   "light_novel": 0.061,
-  "sequencias": 0.296
+  "sequencias": 0.295
  },
  {
   "ano": 2016,
@@ -53,7 +53,7 @@
   "original": 0.346,
   "manga": 0.273,
   "light_novel": 0.054,
-  "sequencias": 0.277
+  "sequencias": 0.278
  },
  {
   "ano": 2019,
@@ -65,9 +65,9 @@
  {
   "ano": 2020,
   "original": 0.338,
-  "manga": 0.243,
+  "manga": 0.242,
   "light_novel": 0.057,
-  "sequencias": 0.285
+  "sequencias": 0.284
  },
  {
   "ano": 2021,
@@ -78,7 +78,7 @@
  },
  {
   "ano": 2022,
-  "original": 0.304,
+  "original": 0.303,
   "manga": 0.27,
   "light_novel": 0.082,
   "sequencias": 0.301
@@ -99,16 +99,16 @@
  },
  {
   "ano": 2025,
-  "original": 0.233,
-  "manga": 0.343,
-  "light_novel": 0.103,
+  "original": 0.234,
+  "manga": 0.342,
+  "light_novel": 0.102,
   "sequencias": 0.279
  },
  {
   "ano": 2026,
-  "original": 0.168,
-  "manga": 0.437,
-  "light_novel": 0.163,
-  "sequencias": 0.341
+  "original": 0.183,
+  "manga": 0.428,
+  "light_novel": 0.157,
+  "sequencias": 0.33
  }
 ]
